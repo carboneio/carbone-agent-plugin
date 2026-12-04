@@ -1,6 +1,6 @@
 # Carbone Advanced Features Reference
 
-Read this file when the user asks for full details on: dynamic pictures (where to write the tag in each format, loops of pictures, anchoring, sizing, phone-photo orientation), barcodes (sizing, GS1-128 values, barcode fonts), the `:color` formatter (scopes, types, limitations, why a Word text color does not change, a color per loop row) and the `{bindColor}` tag, the `:html` formatter (full reference: supported elements, CSS, options and themes, page breaks, task-list checkboxes, entities, what a DOCX report gets, common patterns), native charts (DOCX data-sheet layout, ODT/LibreOffice `bindChart`, ECharts), hyperlinks (Word link address, links in loops, edge cases), file operations (`:appendFile`, `:appendTemplate`, `:attachFile`), electronic signature fields (`:sign`, signature-block layout), moving shapes with `:transform`, ODT dynamic forms, or removing placeholder images when value is empty.
+Read this file when the user asks for full details on: dynamic pictures (where to write the tag in each format, loops of pictures, anchoring, sizing, phone-photo orientation), barcodes (sizing, GS1-128 values, barcode fonts), the `:color` formatter (scopes, types, limitations, why a Word text color does not change, a color per loop row) and the `{bindColor}` tag, native charts (DOCX data-sheet layout, ODT/LibreOffice `bindChart`, ECharts), hyperlinks (Word link address, links in loops, edge cases), file operations (`:appendFile`, `:appendTemplate`, `:attachFile`), electronic signature fields (`:sign`, signature-block layout), moving shapes with `:transform`, ODT dynamic forms, or removing placeholder images when value is empty.
 
 ---
 
@@ -15,7 +15,7 @@ Insert a temporary picture, then write the tag where the format reads it:
 | ODT | Alternative text (right-click > Properties > Options > Text Alternative) or description |
 | ODS, ODP, ODG | Image title |
 
-The value is a public URL or a Base64 data URI (`data:image/png;base64,...`); accepted image types are `jpeg`, `png`, `gif` and `svg`. The image takes the width of the temporary picture and keeps its own proportions (`fillWidth`); change this with `:imageFit` in DOCX, PPTX and ODT. In XLSX the image is stretched to the size of the temporary picture, so give the picture the proportions of the images.
+The value is a public URL or a Base64 data URI (`data:image/png;base64,...`); accepted image types are `jpeg`, `png`, `gif` and `svg`. The image takes the width of the temporary picture and keeps its own proportions (`fillWidth`); change this with `:imageFit` in DOCX, XLSX, PPTX and ODT. XLSX before v5.19.0 stretched the image to the temporary picture: `:imageFit(fill)` restores that, and in XLSX a picture anchored between two cells becomes anchored to one cell.
 
 Phone photos (DOCX, v5.6.0+): `{d.photo:autoOrient:imageFit(contain)}` rotates a JPEG from its EXIF orientation; never with `imageFit(fill)` (→ `formatters.md`).
 
@@ -39,7 +39,7 @@ One temporary picture per barcode, with the tag in its alt text (placement per f
 ```json
 { "ean": "9520012345674", "url": "https://example.com/setup", "gs1": "(01)09520012345674(21)58201734" }
 ```
-- Carbone keeps the width of the temporary picture and sets the height from the barcode (XLSX stretches it to the picture): an 8.8 × 2.3 cm picture with `{d.tracking:barcode(code128, scale:4)}` comes out 8.8 × 3.7 cm and pushes the content below. Give the picture the proportions of the barcode (a square for a QR code) or fit it inside with `{d.url:barcode(qrcode, scale:6):imageFit(contain)}`.
+- Carbone keeps the width of the temporary picture and sets the height from the barcode: an 8.8 × 2.3 cm picture with `{d.tracking:barcode(code128, scale:4)}` comes out 8.8 × 3.7 cm and pushes the content below. Give the picture the proportions of the barcode (a square for a QR code) or fit it inside with `{d.url:barcode(qrcode, scale:6):imageFit(contain)}`.
 - `scale` sets the resolution, from 1 to 10 (default `3`); `scale:6` keeps the bars sharp in print.
 - GS1-128 values carry their Application Identifiers in parentheses: `(01)` for the GTIN, `(21)` for the serial number.
 
@@ -199,128 +199,9 @@ Each tag goes in a separate image placeholder alt-text. The number of placeholde
 
 ---
 
-## `:html` Formatter: Full Reference (ENTERPRISE, v5+)
+## `:html` Formatter (ENTERPRISE, v5+)
 
-`:html` converts an HTML string into native document formatting. Use it whenever JSON data contains an HTML payload that must render as styled content rather than escaped text. Without `:html`, the `<` and `>` characters are escaped and the raw HTML is shown as text.
-
-```
-{d.richContent:html}
-{d.notes:convCRLF:html}    ← convert \r\n / \n to native line breaks first; with :html, \n becomes <br> (v3.5.3+)
-```
-
-**Compatible templates**: ODT, DOCX, HTML, Markdown. A PDF result is reached by converting one of these. In HTML and Markdown templates `:html` only turns off escaping and inserts the string as is. The elements, CSS, options and flags below concern DOCX/ODT. `:html` does **not** work in a PDF template (a fillable PDF used as input, see `pdf-templates.md`), nor in XLSX/ODS/PPTX/ODP (on the roadmap).
-
-### Supported HTML elements
-
-| Category | Elements | Notes |
-|---|---|---|
-| Text formatting | `<b>` `<strong>` `<i>` `<em>` `<u>` `<s>` `<del>` | Always supported |
-| Structure | `<p>` `<br>` | Always supported |
-| Lists | `<ul>` `<ol>` `<li>` | Always supported |
-| Links | `<a href="...">` | URL validated; use `:defaultURL` for fallback |
-| Images | `<img src="..." width="X" height="Y">` | URL or Data-URI; size in px; default 5cm if missing |
-| Headings | `<h1>` `<h2>` `<h3>` `<h4>` `<h5>` `<h6>` | Requires `{o.preReleaseFeatureIn=5002000}` |
-| Tables | `<table>` `<tr>` `<th>` `<td>` with `colspan`/`rowspan` | Requires `{o.preReleaseFeatureIn=5002000}` (introduced in v5.0.9, significant fixes in v5.2.0; use 5002000) |
-| Inline semantics | `<sup>` `<sub>` `<mark>` `<code>` `<kbd>` `<samp>` | v5.11.0+, requires `{o.preReleaseFeatureIn=5011000}`. `<mark>` = fixed yellow highlight (color not customizable); `<code>`/`<kbd>`/`<samp>` = Courier New. Without the flag the content renders unformatted |
-| Preformatted | `<pre>` | v5.11.0+, requires `{o.preReleaseFeatureIn=5011000}`. Courier New, preserves `\n` / `\r\n`; an empty paragraph is added after the block |
-| Horizontal rule | `<hr>` | v5.13.0+, requires `{o.preReleaseFeatureIn=5011000}`. `0.5em` spacing above and below |
-| Quotes | `<blockquote>` | v5.13.0+, requires `{o.preReleaseFeatureIn=5011000}`. Default indentation `40px`; style it with `quotetheme` |
-| Task list checkbox | `<input type="checkbox">` | v5.13.0+, requires `{o.preReleaseFeatureIn=5011000}`. Other `<input>` types are ignored |
-
-`<hr>`, `<blockquote>` and the checkbox work **everywhere**: inside lists, table cells, headings, and inside a paragraph, which `<hr>` splits in two while keeping the surrounding styles. Spacing and indentation reproduce a browser: `0.5em` around the rule, `40px` per `<blockquote>`, cumulative on each nesting level and added to the indentation of a list.
-
-**Not supported** (ignored): `<tbody>` `<thead>` `<caption>`, `<input>` types other than `checkbox`, external stylesheets, `<style>` elements, CSS classes, CSS IDs.
-
-### Supported CSS (inline `style` attribute only)
-
-Support depends on the **template format**:
-
-- **HTML template** → any inline CSS works, no restrictions (rendered by Chromium)
-- **DOCX or ODT template** → only the following properties are supported:
-
-| Property | Values |
-|---|---|
-| `color` | text color |
-| `background-color` | background color |
-| `break-before` | `page`: insert page break before `<p>` (requires `{o.preReleaseFeatureIn=5002000}`) |
-| `break-after` | `page`: insert page break after `<p>` (requires `{o.preReleaseFeatureIn=5002000}`) |
-
-Supported color formats for DOCX/ODT: hex (`#FF00BB`), RGB (`rgb(31,120,50)`), HSL (`hsl(120,75,25)`), named CSS colors (`red`, `lightseagreen`, etc.).
-
-Page-break example:
-```html
-<p style="break-before:page">New page starts here</p>
-<p style="break-after:page">Page break after this</p>
-```
-Page breaks apply to `<p>` only and are not allowed in headers, footers, or table cells.
-
-### Options (combinable with comma)
-
-| Option | Effect | Example |
-|---|---|---|
-| `inline` | Render inside current paragraph. Only: `<a>` `<b>` `<strong>` `<em>` `<i>` `<s>` `<del>` `<u>` `<sup>` `<sub>` `<mark>` `<code>` `<kbd>` `<samp>` | `{d.v:html(inline)}` |
-| `nospace` | Remove empty paragraph added after block elements: `<p>` `<h1>` to `<h6>` `<ul>` `<ol>` `<table>` `<pre>` | `{d.v:html(nospace)}` |
-| `tabletheme:Name` | Apply named Word table theme to `<table>` (DOCX only) | `{d.v:html(tabletheme:GridTable2-Accent3)}` |
-| `headingtheme:prefix` | Use custom heading styles `prefix1`…`prefix6` for `<h1>` to `<h6>` (themes must already exist in the template) | `{d.v:html(headingtheme:my-theme-)}` |
-| `quotetheme:Name` | Apply a paragraph style of the template to `<blockquote>` instead of the default `40px` indentation (v5.13.0+) | `{d.v:html(quotetheme:Quote)}` |
-
-Combine: `{d.value:html(nospace,headingtheme:my-theme-)}`
-
-**`quotetheme` style names**: Word and LibreOffice both ship a `Quote` and an `Intense Quote` paragraph style by default. In ODT, a style name containing a space must be written the way ODF stores it, so `Intense Quote` is passed as `Intense_20_Quote`:
-```
-{d.content:html(quotetheme:Quote)}
-{d.content:html(quotetheme:Intense_20_Quote)}    ← ODT
-```
-
-### Task lists / checkboxes (v5.13.0+)
-
-Requires `{o.preReleaseFeatureIn=5011000}`. A checkbox is **ticked** by the HTML `checked` attribute in any of its forms (`checked`, `checked=""`, `checked="checked"`), and unticked without it:
-```html
-<ul><li><input type="checkbox"> todo</li><li><input type="checkbox" checked> done</li></ul>
-```
-- In DOCX the checkbox stays **clickable in Word**; everywhere else it renders as a character (`☑` / `☐`)
-- Like a browser, the bullet of a task item is not rendered
-- Only `<input type="checkbox">` is rendered; all other input types are ignored
-
-### Font and paragraph behaviour
-- HTML content **inherits** font family and size from the template paragraph where the tag is placed
-- Text alignment from the template is **not** retained
-- By default, `:html` renders content in a **new paragraph**. Use `inline` to stay in the current paragraph
-- **DOCX report**: `{d.scope:html}` alone in its paragraph, with `<p>…</p><ul><li>…</li><li>…</li></ul><p>… <a href="…">plan</a>.</p>`, gives a paragraph, a Word bulleted list and a paragraph, **each followed by an empty paragraph**. Add `nospace` for a tight layout. Links take Word's *Hyperlink* character style
-- Tab characters: use `&ensp;` or `&emsp;`; do NOT use `&#9;` (collapsed to space by HTML parsers)
-- **ODT** (v5.13.0+): when no `headingtheme` is given, `<h1>` to `<h6>` use the template's built-in `Heading_20_1` … `Heading_20_6` styles
-- Write the HTML payload with **lowercase element names, double-quoted attributes, and every tag closed**: uppercase names (`<P>`, `<BR>`) and single-quoted or unquoted attributes (`href='x'`, `href=x`) are only read with `{o.preReleaseFeatureIn=5011000}`
-
-### HTML entities (v5.5.0+)
-The `:html` formatter supports named, decimal, and hexadecimal HTML entities:
-- Named: `&amp;` `&copy;` `&nbsp;`
-- Decimal: `&#169;` `&#128512;`
-- Hexadecimal: `&#xA9;` `&#x1F600;`
-- Emoji supported as literal Unicode or numeric entities
-
-### Common patterns
-
-**Wrap dynamic HTML content before rendering**: `:prepend` and `:append` operate on the raw string; `:html` then renders the assembled result. Order matters, because reversing it would render HTML before the wrapper tags are added:
-```
-{d.htmlContent:prepend('<ul>'):append('</ul>'):html}
-```
-
-**Choose between HTML blocks via a condition**: `:show` / `:elseShow` select which raw HTML to render, then `:html` renders the chosen branch:
-```
-{d.displayNote:ifEQ(true):show(d.noteSection):elseShow(d.nothingSection):html}
-{d.isAdmin:ifEQ(true):show(d.adminPanel):elseShow(d.userPanel):html}
-{d.showComment:ifEQ(true):show(.comment):elseShow(''):html}
-```
-
-**Render plain-text line breaks as HTML breaks**: chain `:convCRLF` before `:html` so `\n` becomes `<br>`:
-```
-{d.notes:convCRLF:html}
-```
-
-**Fallback URL for embedded links**: place `:defaultURL` before `:html`:
-```
-{d.content:defaultURL(.urlOnError):html}
-```
+Full reference → `html-formatter.md`: the v5.19 engine (`{o.preReleaseFeatureIn=5019000}`), what it writes per format (DOCX, ODT, PPTX, ODP, XLSX, ODS, MD, TXT, CSV), options and themes, style priority, elements, CSS and patterns.
 
 ---
 
@@ -449,4 +330,4 @@ When a dynamic picture URL is invalid, a barcode value is incorrect, or an EChar
 {d.chartOptions:chart}{d.chartOptions:ifEM:drop(img)}
 ```
 
-The `:drop(img)` tag prints nothing. If the condition is true, it removes the entire placeholder image from the document. Both tags must be placed in the image's alternative text.
+The `:drop(img)` tag prints nothing. If the condition is true, it removes the entire placeholder image from the document. Both tags must be placed in the image's alternative text. Works in XLSX too since v5.19.0, also on a static picture: `{d.isLogo:ifEQ(true):keep(img)}`.

@@ -25,24 +25,25 @@ What is format-specific is the **enterprise features** in the table below — pi
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | DOCX | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ | 📅 | ✓ | ✓ |
 | ODT | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| XLSX | ✓ | ✓ | 📅 | 📅 | ✓ | ✓ | ✓ | ✗ | 📅 | ✓ | ✓ |
-| ODS | ✓ | ✓ | ✓ | 📅 | ✓ | ✓ | ✓ | ✗ | 📅 | ✓ | ✓ |
-| PPTX | ✓ | ✓ | ✓ | 📅 | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ |
-| ODP | ✓ | ✓ | ✓ | 📅 | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ |
+| XLSX | ✓ | ✓ | 📅 | ✓³ | ✓ | ✓ | ✓ | ✗ | 📅 | ✓ | ✓ |
+| ODS | ✓ | ✓ | ✓ | ✓³ | ✓ | ✓ | ✓ | ✗ | 📅 | ✓ | ✓ |
+| PPTX | ✓ | ✓ | ✓ | ✓³ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ |
+| ODP | ✓ | ✓ | ✓ | ✓³ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ |
 | HTML | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ |
-| MD | ✓ | ✓ | ✓² | ✓ | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ |
+| MD | ✓ | ✓ | ✓² | ✓³ | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ |
 | ODG | ✓ | ✓ | 📅 | ✗ | ✓ | ✓ | ✓ | ✗ | 📅 | ✓ | ✓ |
 | SVG | ✓ | ✓¹ | ✓¹ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ |
 | PDF | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ |
-| CSV | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
-| TXT | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| CSV | ✓ | ✗ | ✗ | ✓³ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| TXT | ✓ | ✗ | ✗ | ✓³ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 | XML | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 | IDML | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ |
 
 ¹ SVG: colors and pictures are plain tags in the markup — `fill="{d.color}"`, `<image href="{d.photo}"/>` — or `:svgUpdate` to recolor shapes by id; no `:color` formatter or alt-text placeholder needed (`svg-templates.md`).
 ² Markdown: colors are plain tags in the `style` of an HTML element that starts the line (`<p>`, `<div>`), a `<span>` inside a `<p>` — no `:color` formatter needed (`markdown-templates.md`).
+³ `:html` with `{o.preReleaseFeatureIn=5019000}` (v5.19.0+, beta outside DOCX/ODT): formatted text in a slide text box (PPTX/ODP, no images, tables as aligned lines), rich text in a cell (XLSX/ODS), Markdown syntax (MD), plain text (TXT, and one line per value in CSV). Without the flag, the HTML prints as text in all these formats, escaped (`&lt;p&gt;…`) in MD, TXT and CSV (`html-formatter.md`).
 
-`:drop`/`:keep` do not exist in CSV, TXT, XML, SVG, IDML, ODG and Markdown templates (render error `Formatter "drop" does not exist`): use conditional blocks or loop filters.
+`:drop`/`:keep` do not exist in CSV, TXT, XML, SVG, IDML, ODG and Markdown templates (render error `Formatter "drop" does not exist`): use conditional blocks or loop filters. In XLSX they remove `row`, `col` and, since v5.19.0, `img`.
 
 If a feature is ✗ for the format at hand, say so — do not propose a workaround tag that does not exist.
 
@@ -69,10 +70,12 @@ If a feature is ✗ for the format at hand, say so — do not propose a workarou
 
 ## Text formats — CSV, TXT, XML, JSON
 
-Plain-text templates: write Carbone tags anywhere in the file. They support the core language, aggregators and `:set`, and **nothing else** — no images, colors, `:html`, charts, barcodes, hyperlinks or file operations; `:drop`/`:keep` fail the render.
+Plain-text templates: write Carbone tags anywhere in the file. They support the core language, aggregators and `:set`, plus `:html` in TXT and CSV (plain text, `5019000`), and **nothing else** — no images, colors, charts, barcodes, hyperlinks or file operations; `:drop`/`:keep` fail the render.
+
+**Escaping in text templates**: by default TXT, CSV and Markdown values are XML-encoded (`R&D <Team>` → `R&amp;D &lt;Team&gt;`). With `{o.preReleaseFeatureIn=5019000}` (v5.19.0+) they print as they are, so Markdown written in the data (an AI answer) renders in a Markdown template. Translated `{t()}` text stays encoded (`&apos;`, `&amp;`): write `’` in the dictionary.
 
 - **CSV** → `csv-templates.md`; **TXT** and other line-based text (fixed-width records, receipts, SMS, ZPL labels) → `txt-templates.md`: loop layout on lines, empty lines, quoting, numbers, encoding.
-- **XML** renders to XML only (e-invoices, payment files, feeds). Carbone escapes `&`, `<` and `>` itself; a `"` in data printed inside an attribute breaks the XML → `xml-templates.md`.
+- **XML** renders to XML only (e-invoices, payment files, feeds). Carbone escapes `&`, `<` and `>` itself; a `"` in data printed inside an attribute breaks the XML unless the template has `{o.preReleaseFeatureIn=5019000}` (v5.19.0+: the quote delimiting an attribute value is escaped (`&quot;` / `&apos;`) in every template except TXT, CSV, JSON and Markdown) → `xml-templates.md`.
 - **JSON templates work too**, even though JSON is not in the list of known formats: the tags are plain text in the file, so a JSON template renders to JSON. Useful to reshape an API payload with Carbone's filters, sorting and aggregators.
 
 ---
@@ -99,7 +102,7 @@ IDML templates render to IDML only (omit `convertTo`); open the report in InDesi
 
 - **Pixel-perfect PDF with full CSS** → HTML (`html-templates.md`)
 - **Paginated documents, headers/footers, long text** → DOCX or ODT (`docx-templates.md`)
-- **AI-generated content** → Markdown (`markdown-templates.md`)
+- **AI-generated content** → Markdown (`markdown-templates.md`); HTML from an editor, CRM or AI in any office format → `:html` with `5019000`
 - **Spreadsheets with live formulas** → XLSX (formulas follow loop rows with `{o.preReleaseFeatureIn=5018000}`) or ODS (`xlsx-templates.md`)
 - **Presentations** → PPTX, or ODP for one slide per item (`pptx-templates.md`)
 - **An existing fillable form you cannot rebuild** → PDF (`pdf-templates.md`)

@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## 2.4.0
+- Updated for Carbone v5.19.1
+- New `html-formatter.md`: the `:html` reference moves out of `advanced-features.md` and covers the v5.19 engine (`{o.preReleaseFeatureIn=5019000}`): template styles with inline CSS, the new elements, options `nostyle`, `oltheme`, `ultheme`, `codetheme` and `pretheme`, style priority, block and inline placement, spacing, lists, tables, links, images and checkboxes
+- `:html` in PowerPoint, Excel, Markdown, TXT and CSV templates, with a tested example in each format guide; a Word section for the list and table styles of the template
+- MD, TXT and CSV values print as they are with `5019000` (no `&amp;`); the quote delimiting an attribute value is escaped in every template except TXT, CSV, JSON and Markdown
+- XLSX: `:imageFit`, `:drop(img)` and `:keep(img)`; pictures keep their proportions (`fillWidth`) by default
+- `:formatN` and `:formatC` write a non-breaking space as thousands separator; new "v5.18 → v5.19" section in `upgrade-guide.md`
 - `docx-tips.md`, `xlsx-tips.md` and `pptx-tips.md` renamed `docx-templates.md`, `xlsx-templates.md` and `pptx-templates.md`, like the other format guides
 
 ## 2.3.0
